@@ -2117,6 +2117,3 @@ body.nav-open .fab-stack { display: none; }
   #contact .map-card, #contact .map-card iframe { min-height: 260px; }
   #contact .map-card iframe { height: 260px; }
 }
-
-.business-about .container > p:not(.eyebrow) { max-width: 78ch; color: var(--text-dim); line-height: 1.85; margin: 18px 0; }
-.business-phone { display: inline-flex; min-height: 44px; align-items: center; color: var(--accent); font-weight: 600; }

@@ -4,10 +4,6 @@
 
 const TRANSLATIONS = {
   en: {
-    "about.eyebrow": "Your local furniture workshop",
-    "about.title": "Ajay Dada Furnitures, Orai",
-    "about.description": "Modern Furnitures by Ajay Dada is a furniture workshop in Orai, Uttar Pradesh, with 20+ years of experience in custom furniture, kitchens, wardrobes and interior woodwork.",
-    "about.names": "Looking for Ajay Furnitures Orai or Ajay Dada Orai Furnitures? This is Modern Furnitures by Ajay Dada, also known as Ajay Dada Kaithi and Ajay Dada Kaithi Furnitures.",
 
     "contact.intro": "A new kitchen, a fitted wardrobe, or an idea of your own. Let’s talk about your space.",
     "faq.help": "Have something else in mind? Talk to us about your project.",
@@ -118,10 +114,6 @@ const TRANSLATIONS = {
   },
 
   hi: {
-    "about.eyebrow": "आपकी स्थानीय फर्नीचर वर्कशॉप",
-    "about.title": "अजय दादा फर्नीचर, ओरई",
-    "about.description": "मॉडर्न फर्नीचर बाय अजय दादा, ओरई, उत्तर प्रदेश की फर्नीचर वर्कशॉप है। कस्टम फर्नीचर, किचन, वार्डरोब और इंटीरियर वुडवर्क में 20+ वर्षों का अनुभव।",
-    "about.names": "Ajay Furnitures Orai या Ajay Dada Orai Furnitures खोज रहे हैं? यह मॉडर्न फर्नीचर बाय अजय दादा की वेबसाइट है, जिन्हें Ajay Dada Kaithi और Ajay Dada Kaithi Furnitures के नाम से भी जाना जाता है।",
 
     "contact.intro": "नया किचन, आपकी जगह के अनुसार वार्डरोब या आपका अपना कोई विचार। आइए आपके घर के बारे में बात करें।",
     "faq.help": "कोई और सवाल है? अपने प्रोजेक्ट के बारे में हमसे बात करें।",
