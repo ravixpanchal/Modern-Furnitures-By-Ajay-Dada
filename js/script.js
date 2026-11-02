@@ -22,7 +22,7 @@
     manifest: { all: [], categories: {}, bg_images: [] },
     activeFilter: "all",
     galleryPage: 1,
-    galleryPageSize: 24,
+    galleryPageSize: 8,
     lightboxList: [],
     lightboxIndex: 0,
   };
@@ -124,10 +124,10 @@
     const pool = (state.manifest && state.manifest.bg_images && state.manifest.bg_images.length)
       ? state.manifest.bg_images
       : [
-          "bg_images/1.jpeg", "bg_images/2.jpeg", "bg_images/3.jpeg", "bg_images/4.jpeg",
-          "bg_images/5.jpeg", "bg_images/6.jpeg", "bg_images/7.jpeg", "bg_images/8.jpeg",
-          "bg_images/9.jpeg", "bg_images/10.jpeg", "bg_images/11.jpeg", "bg_images/12.jpeg",
-          "bg_images/13.jpeg"
+          "bg_images/1.webp", "bg_images/2.webp", "bg_images/3.webp", "bg_images/4.webp",
+          "bg_images/5.webp", "bg_images/6.webp", "bg_images/7.webp", "bg_images/8.webp",
+          "bg_images/9.webp", "bg_images/10.webp", "bg_images/11.webp", "bg_images/12.webp",
+          "bg_images/13.webp"
         ];
     const slides = pool;
 
@@ -146,7 +146,7 @@
       wrap.appendChild(img);
     });
 
-    if (slides.length > 1) {
+    if (slides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       let idx = 0;
       setInterval(() => {
         const imgs = wrap.querySelectorAll("img");
@@ -215,7 +215,7 @@
         ? `<img src="${escapeAttr(encodeSrc(cover))}" alt="" loading="lazy" />`
         : "";
       return `
-      <article class="cat-card" data-label="${escapeAttr(label)}" style="${
+      <article role="button" tabindex="0" class="cat-card" data-label="${escapeAttr(label)}" style="${
         cover ? "" : "background:linear-gradient(135deg,var(--walnut-800),var(--walnut-700))"
       }">
         ${bg}
@@ -232,6 +232,7 @@
     }).join("");
 
     grid.querySelectorAll(".cat-card").forEach((card) => {
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
       card.addEventListener("click", () => {
         const label = card.getAttribute("data-label");
         setFilter(label);
@@ -300,10 +301,10 @@
       .map((src, i) => {
         const label = labelForImage(src);
         return `
-        <div class="gallery-item" data-idx="${i}">
-          <img src="${escapeAttr(encodeSrc(src))}" alt="${escapeAttr(label)}" loading="lazy" onerror="this.closest('.gallery-item').style.display='none'" />
+        <button type="button" class="gallery-item" data-idx="${i}" aria-label="${escapeAttr(label)} ${i + 1}">
+          <img src="${escapeAttr(encodeSrc(src))}" alt="${escapeAttr(label)} — ${state.lang === "hi" ? "अजय दादा का काम" : "work by Ajay Dada"}, ${i + 1}" loading="lazy" onerror="this.closest('.gallery-item').style.display='none'" />
           <span class="tag">${escapeHtml(label)}</span>
-        </div>`;
+        </button>`;
       })
       .join("");
 
@@ -336,12 +337,13 @@
     if (!grid) return;
     grid.innerHTML = SITE_CONFIG.materials
       .map(
-        (m) => `
-      <div class="material-card reveal">
-        <h3 class="material-name">${escapeHtml(m.name)}</h3>
+        (m, index) => `
+      <article class="material-card">
+        <div class="material-swatch swatch-${index}" aria-hidden="true"><span>${String(index + 1).padStart(2, "0")}</span></div>
+        <div class="material-copy"><h3 class="material-name">${escapeHtml(m.name)}</h3>
         <span class="material-level">${escapeHtml(pick(m.level))}</span>
-        <p class="material-desc">${escapeHtml(pick(m.desc))}</p>
-      </div>`
+        <p class="material-desc">${escapeHtml(pick(m.desc))}</p></div>
+      </article>`
       )
       .join("");
   }
@@ -408,17 +410,17 @@
           ? `<img src="${escapeAttr(tst.photo)}" alt="${escapeAttr(tst.name)}" />`
           : initial;
         return `
-        <div class="testi-card reveal">
-          <div class="testi-stars">${"★".repeat(tst.rating || 5)}</div>
-          <p class="testi-text">${escapeHtml(pick(tst.text))}</p>
-          <div class="testi-person">
+        <figure class="testi-card">
+          <div class="testi-top"><span class="testi-quote" aria-hidden="true">“</span><span class="testi-stars" role="img" aria-label="${tst.rating || 5} / 5">${"★".repeat(tst.rating || 5)}</span></div>
+          <blockquote class="testi-text">${escapeHtml(pick(tst.text))}</blockquote>
+          <figcaption class="testi-person">
             <div class="testi-avatar">${avatar}</div>
             <div>
               <div class="testi-name">${escapeHtml(tst.name)}</div>
               <div class="testi-city">${escapeHtml(tst.city)}</div>
             </div>
-          </div>
-        </div>`;
+          </figcaption>
+        </figure>`;
       })
       .join("");
   }
@@ -441,7 +443,7 @@
       return;
     }
     grid.innerHTML = videos
-      .map((v) => {
+      .map((v, index) => {
         let media = "";
         if (v.youtube) {
           const embed = youtubeEmbed(v.youtube);
@@ -451,13 +453,13 @@
               )}" title="${escapeAttr(pick(v.title))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
             : "";
         } else if (v.file) {
-          media = `<video src="${escapeAttr(v.file)}" controls preload="metadata"></video>`;
+          media = `<video src="${escapeAttr(v.file)}" controls playsinline preload="none" poster="${escapeAttr(v.poster || "")}" aria-label="${escapeAttr(pick(v.title))}"></video>`;
         }
         return `
-        <div class="video-card reveal">
+        <article class="video-card ${v.file ? "video-portrait" : "video-landscape"}">
           <div class="video-frame">${media}</div>
-          <div class="video-title">${escapeHtml(pick(v.title))}</div>
-        </div>`;
+          <div class="video-details"><span class="video-number">${String(index + 1).padStart(2, "0")} / ${escapeHtml(t("videos.label"))}</span><h3 class="video-title">${escapeHtml(pick(v.title))}</h3><p>${escapeHtml(t("videos.caption"))}</p></div>
+        </article>`;
       })
       .join("");
   }
@@ -468,34 +470,11 @@
   function renderFaq() {
     const list = document.getElementById("faqList");
     if (!list) return;
-    list.innerHTML = SITE_CONFIG.faqs
-      .map(
-        (f, i) => `
-      <div class="faq-item" id="faqItem${i}">
-        <button class="faq-q" data-idx="${i}">
-          <span>${escapeHtml(pick(f.q))}</span>
-          <span class="plus">+</span>
-        </button>
-        <div class="faq-a"><div class="faq-a-inner">${escapeHtml(pick(f.a))}</div></div>
-      </div>`
-      )
-      .join("");
-
-    list.querySelectorAll(".faq-q").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const item = btn.closest(".faq-item");
-        const answer = item.querySelector(".faq-a");
-        const isOpen = item.classList.contains("open");
-        list.querySelectorAll(".faq-item.open").forEach((openItem) => {
-          openItem.classList.remove("open");
-          openItem.querySelector(".faq-a").style.maxHeight = null;
-        });
-        if (!isOpen) {
-          item.classList.add("open");
-          answer.style.maxHeight = answer.scrollHeight + "px";
-        }
-      });
-    });
+    list.innerHTML = SITE_CONFIG.faqs.map((f, i) => `
+      <details class="faq-item" name="furniture-faq">
+        <summary class="faq-q"><span class="faq-number" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="faq-question">${escapeHtml(pick(f.q))}</span><span class="plus" aria-hidden="true">+</span></summary>
+        <div class="faq-a-inner">${escapeHtml(pick(f.a))}</div>
+      </details>`).join("");
   }
 
   /* ---------------------------------------------------------------------
@@ -507,6 +486,17 @@
     )}`;
     const telLink = `tel:${SITE_CONFIG.phoneDial}`;
 
+    setHref("contactEstimate", waLink);
+    setHref("contactCallAction", telLink);
+    setHref("processWhatsapp", waLink);
+    setHref("footerEstimate", waLink);
+    setHref("footerPhone", telLink, SITE_CONFIG.phoneDisplay);
+    setHref("footerDirections", SITE_CONFIG.mapsShareLink);
+    setHref("footerFacebook", SITE_CONFIG.facebookUrl);
+    setHref("footerInstagram", SITE_CONFIG.instagramUrl);
+    document.getElementById("footerFacebook").hidden = !SITE_CONFIG.facebookUrl;
+    document.getElementById("footerInstagram").hidden = !SITE_CONFIG.instagramUrl;
+    document.getElementById("footerAddress").textContent = pick(SITE_CONFIG.addressLines)?.join(" · ") || "";
     setHref("heroCall", telLink);
     setHref("heroWhatsapp", waLink);
     setHref("heroLocation", SITE_CONFIG.mapsShareLink);
@@ -548,23 +538,28 @@
   /* ---------------------------------------------------------------------
      LIGHTBOX
      ------------------------------------------------------------------- */
+  let lightboxTrigger = null;
   function openLightbox(list, index) {
+    lightboxTrigger = document.activeElement;
     state.lightboxList = list;
     state.lightboxIndex = index;
     updateLightboxImage();
     document.getElementById("lightbox").classList.add("open");
     document.body.style.overflow = "hidden";
+    document.getElementById("lightboxClose").focus();
   }
 
   function closeLightbox() {
     document.getElementById("lightbox").classList.remove("open");
     document.body.style.overflow = "";
+    lightboxTrigger?.focus();
   }
 
   function updateLightboxImage() {
     const img = document.getElementById("lightboxImg");
     if (!img || !state.lightboxList.length) return;
     img.src = encodeSrc(state.lightboxList[state.lightboxIndex]);
+    img.alt = `${labelForImage(state.lightboxList[state.lightboxIndex])} — ${state.lightboxIndex + 1} / ${state.lightboxList.length}`;
   }
 
   function lightboxStep(dir) {
@@ -583,6 +578,12 @@
     });
     document.addEventListener("keydown", (e) => {
       if (!document.getElementById("lightbox").classList.contains("open")) return;
+      if (e.key === "Tab") {
+        const controls = Array.from(document.querySelectorAll("#lightbox button"));
+        const first = controls[0], last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
       if (e.key === "Escape") closeLightbox();
       if (e.key === "ArrowLeft") lightboxStep(-1);
       if (e.key === "ArrowRight") lightboxStep(1);
@@ -594,6 +595,12 @@
      ------------------------------------------------------------------- */
   function initNav() {
     const nav = document.getElementById("siteNav");
+    const navInner = nav.querySelector(".nav-inner");
+    const updateHeaderHeight = () => document.documentElement.style.setProperty(
+      "--header-height", `${navInner.getBoundingClientRect().height + parseFloat(getComputedStyle(nav).paddingTop)}px`
+    );
+    new ResizeObserver(updateHeaderHeight).observe(navInner);
+    updateHeaderHeight();
     window.addEventListener("scroll", () => {
       nav.classList.toggle("scrolled", window.scrollY > 12);
     });
@@ -608,6 +615,14 @@
       burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     }
 
+    burger.setAttribute("aria-controls", "mobileNav");
+    burger.setAttribute("aria-expanded", "false");
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && mobileNav.classList.contains("open")) {
+        setMobileNavOpen(false);
+        burger.focus();
+      }
+    });
     burger.addEventListener("click", () => {
       setMobileNavOpen(!mobileNav.classList.contains("open"));
     });
@@ -615,7 +630,7 @@
       a.addEventListener("click", () => setMobileNavOpen(false))
     );
     window.addEventListener("resize", () => {
-      if (window.innerWidth > 990) setMobileNavOpen(false);
+      if (window.innerWidth > 1180) setMobileNavOpen(false);
     });
   }
 
@@ -666,9 +681,15 @@
 
     applyLanguage(state.lang); // also triggers first render of dynamic sections
     initHeroSlider();
-    initMarquee();
+    const contactButtons = document.querySelector(".fab-stack");
+    new IntersectionObserver(([entry]) => { contactButtons.hidden = entry.isIntersecting; }, {threshold: 0})
+      .observe(document.getElementById("top"));
     initLightbox();
     initNav();
+    const footer = document.getElementById("footer");
+    if (footer) new IntersectionObserver(([entry]) => {
+      document.body.classList.toggle("footer-visible", entry.isIntersecting);
+    }).observe(footer);
 
     document.getElementById("loadMoreBtn").addEventListener("click", () => {
       state.galleryPage += 1;

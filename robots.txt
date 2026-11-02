@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://modern-furnitures-by-ajay-dada.vercel.app/sitemap.xml

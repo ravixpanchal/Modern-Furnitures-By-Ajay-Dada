@@ -15,7 +15,7 @@ const SITE_CONFIG = {
   phoneDisplay: "+91 9695805556",     // shown on the page
   phoneDial: "+919695805556",          // used for tel: links (no spaces)
   whatsappNumber: "919695805556",      // country code + number, no + no spaces
-  whatsappMessage: "Hello Ajay Dada, I want furniture for my home.",
+  whatsappMessage: "Hello Ajay Dada, I would like a free furniture estimate. I can share room photos, measurements, my budget and preferred timeline.",
 
   // Location — REPLACE with your real Google Maps share link + embed link
   // To get the embed link: Google Maps -> Share -> Embed a map -> copy the src="" URL
@@ -75,8 +75,8 @@ const SITE_CONFIG = {
   // Videos — paste YouTube links (watch or short links both work) OR local file paths in /videos
   videos: [
     // { title: { en: "Workshop Tour", hi: "वर्कशॉप टूर" }, youtube: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
-    { title: { en: "Kitchen Walkthrough", hi: "किचन वॉकथ्रू" }, file: "videos/modern_kitchen_1.mp4" },
-    { title: { en: "Kitchen Walkthrough", hi: "किचन वॉकथ्रू" }, file: "videos/modern_kitchen_2.mp4" }
+    { title: { en: "Kitchen Walkthrough 01", hi: "किचन वॉकथ्रू 01" }, poster: "videos/modern_kitchen_1.webp", file: "videos/modern_kitchen_1.mp4" },
+    { title: { en: "Kitchen Walkthrough 02", hi: "किचन वॉकथ्रू 02" }, poster: "videos/modern_kitchen_2.webp", file: "videos/modern_kitchen_2.mp4" }
   ],
 
   // Materials shown in the "Material Quality" section

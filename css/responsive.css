@@ -1,0 +1,116 @@
+/* Shared responsive rules for the completed section designs. */
+:root {
+  --section-pad: clamp(48px, 6vw, 88px);
+  --container-pad: clamp(16px, 3vw, 32px);
+}
+.container { width: 100%; }
+section .section-head { margin-bottom: clamp(24px, 3vw, 40px); }
+h1, h2, h3, .contact-value, .footer-contact { overflow-wrap: break-word; }
+.why-layout > *, .faq-layout > *, .footer-columns > *, .video-card > *,
+.stats-grid > *, .cat-body > div, .hero-content { min-width: 0; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+video { display: block; max-width: 100%; }
+#videos .video-landscape { grid-template-columns: minmax(0,1fr); }
+#videos .video-landscape .video-frame { aspect-ratio: 16 / 9; }
+#why .why-title { padding-right: 24px; }
+.faq-question { min-width: 0; }
+#faq summary:focus-visible { outline-offset: -3px; }
+@media(min-width: 1181px) {
+  .nav-inner { gap: 18px; }
+  .nav-links { gap: clamp(12px, 1.6vw, 24px); }
+  .brand { flex-shrink: 0; }
+  .nav-actions { flex-shrink: 0; }
+  .hero-content { padding-inline: var(--container-pad); }
+}
+@media(min-width: 761px) and (max-width: 1180px) {
+  .hero-title { font-size: clamp(2.8rem, 6vw, 4.5rem); max-width: 20ch; }
+  .footer-invitation { flex-wrap: wrap; }
+  #contact .contact-actions .btn { padding-inline: 18px; }
+}
+@media(min-width: 601px) and (max-width: 1000px) {
+  #videos .video-grid { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 720px; }
+  #videos .video-card { grid-template-columns: minmax(0,1fr); }
+  #videos .video-portrait .video-frame { aspect-ratio: 9/16; max-height: none; }
+  #videos .video-details { padding: 20px; }
+}
+@media(max-width: 760px) {
+  .hero-bg { width: calc(100% - 2 * var(--container-pad)); }
+  .hero-content { padding-inline: var(--container-pad); }
+  .hero-title { font-size: clamp(1.85rem, 7.2vw, 3rem); }
+  html[lang="hi"] .hero-title { line-height: 1.45; }
+  .hero-eyebrow { flex-wrap: wrap; line-height: 1.7; }
+  .cat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: 190px; }
+  .cat-card:nth-child(1) { grid-column: auto; grid-row: auto; }
+  .gallery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .gallery-item .tag { max-width: calc(100% - 16px); white-space: normal; line-height: 1.4; }
+  #testimonials .testi-grid { grid-template-columns: minmax(0,1fr); }
+  #testimonials .testi-card { padding: 24px; }
+  .testi-top { gap: 12px; }
+  #testimonials .testi-person { align-items: center; }
+  #process .process-grid { grid-template-columns: minmax(0,1fr); }
+  .why-layout, .faq-layout { grid-template-columns: minmax(0,1fr); }
+  .footer-links { column-gap: 20px; }
+  .footer-bottom > span { max-width: 100%; }
+  .fab-stack { right: max(12px,env(safe-area-inset-right)); bottom: max(12px,env(safe-area-inset-bottom)); }
+}
+@media(max-width: 600px) {
+  /* A usable player width matters more than squeezing text beside it. */
+  #videos .video-grid { grid-template-columns: minmax(0,1fr); max-width: 340px; gap: 24px; }
+  #videos .video-card { grid-template-columns: minmax(0,1fr); }
+  #videos .video-portrait .video-frame { aspect-ratio: 9/14; max-height: none; }
+  #videos .video-title { font-size: 1.3rem; }
+  #videos .video-details { padding: 20px; }
+  #videos .video-number { font-size: .68rem; }
+  #videos .video-details p { font-size: .88rem; }
+  #materials .material-swatch { min-height: 0; align-self: stretch; }
+  .contact-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+  .contact-actions .btn { width: 100%; }
+  #contact .contact-value a, #contact #contactDirections { min-height: 44px; }
+  .footer-brand { font-size: 1rem; }
+}
+@media(max-width: 420px) {
+  .cat-grid { grid-template-columns: minmax(0,1fr); grid-auto-rows: 190px; }
+  .material-swatch { flex-basis: 52px; }
+  .material-swatch span { left: 10px; width: 30px; height: 30px; }
+  #materials .material-copy { padding: 18px 14px; }
+  #materials .material-level { font-size: .72rem; }
+  #why .why-grid { grid-template-columns: minmax(0,1fr); }
+  .footer-socials { gap: 8px; }
+}
+@media(max-width: 359px) {
+  .gallery-grid { grid-template-columns: minmax(0,1fr); }
+  .nav-inner { padding-block: 8px; gap: 8px; }
+  .hero-title { font-size: 1.85rem; }
+  .footer-links { grid-template-columns: minmax(0,1fr); }
+  #testimonials .testi-card { padding: 20px; }
+}
+
+/* Mobile project films: broad previews, compact captions, usable controls. */
+@media (max-width: 600px) {
+  #videos .section-head { margin-bottom: 24px; }
+  #videos .video-intro { font-size: .9rem; line-height: 1.75; margin-top: 12px; }
+  #videos .video-grid { max-width: 420px; width: 100%; gap: 22px; }
+  #videos .video-card { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+  #videos .video-portrait .video-frame {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 440px;
+    overflow: hidden;
+    background: #191410;
+  }
+  #videos .video-frame video { width: 100%; height: 100%; object-fit: contain; }
+  #videos .video-details { padding: 16px 18px 18px; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  #videos .video-number { font-size: .62rem; letter-spacing: .1em; line-height: 1.5; }
+  #videos .video-title { font-family: var(--font-body); font-size: 1rem; font-weight: 600; line-height: 1.5; margin: 0; }
+  #videos .video-details p { margin: 0; font-size: .8rem; line-height: 1.65; }
+}
+
+/* Align desktop section introductions with the grids beneath them. */
+@media (min-width: 761px) {
+  #testimonials .section-head,
+  #materials .section-head {
+    margin-inline: 0;
+    text-align: left;
+    max-width: min(100%, 640px);
+  }
+}
