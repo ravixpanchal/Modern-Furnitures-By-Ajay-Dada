@@ -19,7 +19,7 @@ const SITE_CONFIG = {
 
   // Location — REPLACE with your real Google Maps share link + embed link
   // To get the embed link: Google Maps -> Share -> Embed a map -> copy the src="" URL
-  mapsEmbedSrc: "https://www.google.com/maps?q=25.98697308724328,79.44106470992814&output=embed",
+  mapsEmbedSrc: "https://www.google.com/maps/embed?pb=!1m24!1m12!1m3!1d224.19676604279172!2d79.44121788745927!3d25.987024249944984!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m9!3e0!4m3!3m2!1d25.987011499999998!2d79.4412581!4m3!3m2!1d25.987012099999998!2d79.44125939999999!5e1!3m2!1sen!2sin!4v1793613977928!5m2!1sen!2sin",
   mapsShareLink: "https://maps.google.com/?q=25.98697308724328,79.44106470992814",
   addressLines: {
     en: ["Ajay Dada Furniture Workshop"],
