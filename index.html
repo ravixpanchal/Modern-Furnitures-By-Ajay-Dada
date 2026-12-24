@@ -100,19 +100,18 @@
       } catch (e) {}
     })(document.documentElement);
   </script>
-  <link rel="preload" as="image" media="(min-width: 760px)" fetchpriority="high"
-    imagesrcset="thumbs/furnitures/14.webp 720w, furnitures/14.webp 1280w" imagesizes="(min-width: 1440px) 1408px, 100vw" />
-  <link rel="preload" as="image" media="(max-width: 759px)" fetchpriority="high"
-    imagesrcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w" imagesizes="calc(100vw - 16px)" />
+  <link rel="preload" as="image" href="thumbs/furnitures_class/Bedroom/13.webp" fetchpriority="high"
+    imagesrcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
+    imagesizes="(min-width: 900px) 50vw, 100vw" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=3.4.0" />
-  <link rel="stylesheet" href="css/responsive.css?v=3.4.0" />
-  <script src="js/config.js?v=3.4.0" defer></script>
-  <script src="js/translations.js?v=3.4.0" defer></script>
-  <script src="js/script.js?v=3.4.0" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=3.6.0" />
+  <link rel="stylesheet" href="css/responsive.css?v=3.6.0" />
+  <script src="js/config.js?v=3.6.0" defer></script>
+  <script src="js/translations.js?v=3.6.0" defer></script>
+  <script src="js/script.js?v=3.6.0" defer></script>
 </head>
 
 <body>
@@ -186,15 +185,7 @@
   <main id="main">
   <!-- ============ HERO ============ -->
   <section class="hero" id="top">
-    <div class="hero-panel">
-      <picture class="hero-media">
-        <source media="(min-width: 760px)" width="1280" height="960"
-          srcset="thumbs/furnitures/14.webp 720w, furnitures/14.webp 1280w" sizes="(min-width: 1440px) 1408px, 100vw" />
-        <img id="heroImg" src="thumbs/furnitures_class/Bedroom/13.webp"
-          srcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
-          sizes="calc(100vw - 16px)" width="1199" height="1411" fetchpriority="high"
-          alt="Custom furniture made by Ajay Dada" data-i18n-alt="hero.alt" />
-      </picture>
+    <div class="container hero-grid">
       <div class="hero-copy">
         <p class="hero-eyebrow" data-i18n="hero.eyebrow">Modern Furnitures by Ajay Dada</p>
         <h1>
@@ -207,6 +198,12 @@
           <a class="btn btn-secondary" id="heroWhatsapp" data-wa href="#enquiry" target="_blank" rel="noopener" data-i18n="cta.estimate">Get a Free Estimate</a>
         </div>
       </div>
+      <figure class="hero-media">
+        <img id="heroImg" src="thumbs/furnitures_class/Bedroom/13.webp"
+          srcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
+          sizes="(min-width: 900px) 50vw, 100vw" width="1199" height="1411" fetchpriority="high"
+          alt="Custom bed with upholstered headboard and lit wall panelling" data-i18n-alt="hero.alt" />
+      </figure>
     </div>
   </section>
 
@@ -242,8 +239,10 @@
   <section id="craft" class="section alt">
     <div class="container craft-grid">
       <figure class="craft-media reveal">
-        <img id="craftImg" src="furnitures_class/Door%20&amp;%20Window/4.webp" width="750" height="1000" loading="lazy" decoding="async"
-          alt="A newly made panelled wooden door at the workshop" data-i18n-alt="craft.alt" />
+        <img id="craftImg" src="thumbs/furnitures/135.webp"
+          srcset="thumbs/furnitures/135.webp 720w, furnitures/135.webp 1536w" sizes="(min-width: 900px) 50vw, 100vw"
+          width="1536" height="2048" loading="lazy" decoding="async"
+          alt="Fitted washbasin cabinet with a lit round mirror beside a wooden door" data-i18n-alt="craft.alt" />
       </figure>
       <div class="craft-copy reveal">
         <p class="eyebrow" data-i18n="craft.eyebrow">Craftsmanship</p>
