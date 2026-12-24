@@ -137,7 +137,10 @@ html[lang="hi"] body { line-height: 1.7; }
 .icon-btn:hover { background: rgba(134, 134, 139, 0.16); }
 
 /* ---------- Navigation ---------- */
-.nav { position: fixed; inset: 8px 8px auto; z-index: 50; }
+/* The header box also holds the (hidden) phone menu, so it is taller than the
+   visible bar. Only the bar and the menu may take taps, never the box itself. */
+.nav { position: fixed; inset: 8px 8px auto; z-index: 50; pointer-events: none; }
+.nav-inner, .mobile-nav { pointer-events: auto; }
 .nav-inner {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s1);
   height: 56px; max-width: 1360px; margin-inline: auto; padding: 0 8px 0 12px;
