@@ -36,7 +36,7 @@ const SITE_CONFIG = {
   categoryCovers: {
     Bedroom: "furnitures_class/Bedroom/2.webp",
     "Door & Window": "furnitures_class/Door & Window/3.webp",
-    Kitchens: "furnitures_class/Kitchens/6.webp",
+    Kitchens: "furnitures_class/Kitchens/8.webp",
     "Living Room & T.V. Panel": "furnitures_class/Living Room & T.V. Panel/14.webp",
     Wardrobe: "furnitures_class/Wardrobe/10.webp",
     "Other's": "furnitures_class/Other's/19.webp",

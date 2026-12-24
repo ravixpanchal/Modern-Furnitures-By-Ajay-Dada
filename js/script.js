@@ -62,6 +62,10 @@
 
   const categoryImages = (label) => state.manifest.categories[label] || [];
   const thumbFor = (src) => state.manifest.thumbs[src] || src;
+  // true once photos are known and this category has none to show
+  const isEmpty = (label) => state.manifest.all.length > 0 && !categoryImages(label).length;
+  const categoryAction = (label) =>
+    `${isEmpty(label) ? "data-enquire" : "data-filter"}="${escapeHtml(label)}"`;
 
   /* ---------------------------------------------------------------------
      I18N
@@ -134,13 +138,13 @@
       const imgs = categoryImages(label);
       const cover = imgs.includes(covers[label]) ? covers[label] : null;
       return `
-      <button type="button" class="cat-card${cover ? "" : " cat-plain"}" data-filter="${escapeHtml(label)}" style="--i:${i}">
+      <button type="button" class="cat-card${cover ? "" : " cat-plain"}" ${categoryAction(label)} style="--i:${i}">
         ${cover ? `<img src="${escapeHtml(encodeSrc(thumbFor(cover)))}" alt="" width="720" height="720" loading="lazy" decoding="async" />` : ""}
         <span class="cat-body">
           <span class="cat-text">
             <span class="cat-name">${escapeHtml(t(key))}</span>
             <span class="cat-desc">${escapeHtml(t(key + ".d"))}</span>
-            <span class="cat-count">${imgs.length} ${escapeHtml(t("gallery.photos"))}</span>
+            <span class="cat-count">${escapeHtml(isEmpty(label) ? t("cta.estimate") : `${imgs.length} ${t("gallery.photos")}`)}</span>
           </span>
           <span class="cat-arrow"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </span>
@@ -148,7 +152,7 @@
     }).join("");
 
     $("#footerCategories").innerHTML = CATEGORIES.map(
-      ({ label, key }) => `<li><button type="button" data-filter="${escapeHtml(label)}">${escapeHtml(t(key))}</button></li>`
+      ({ label, key }) => `<li><button type="button" ${categoryAction(label)}>${escapeHtml(t(key))}</button></li>`
     ).join("");
   }
 
@@ -166,6 +170,7 @@
       const cat = CATEGORIES.find((c) => c.label === chip.dataset.key);
       chip.textContent = t(cat ? cat.key : "gallery.all");
       chip.setAttribute("aria-pressed", String(chip.dataset.key === state.activeFilter));
+      chip.hidden = Boolean(cat) && isEmpty(cat.label);
     });
   }
 
@@ -631,10 +636,15 @@
       const lang = e.target.closest(".lang-toggle button");
       const filterLink = e.target.closest("[data-filter]");
       const chip = e.target.closest(".filter-chip");
+      const enquire = e.target.closest("[data-enquire]");
       const item = e.target.closest(".gallery-item");
       const play = e.target.closest(".video-play");
       if (lang) applyLanguage(lang.dataset.lang);
-      else if (filterLink) {
+      else if (enquire) {
+        $("#formCategory").value = enquire.dataset.enquire;
+        $("#enquiry").scrollIntoView({ behavior: scrollBehavior() });
+        $("#formCategory").focus({ preventScroll: true });
+      } else if (filterLink) {
         setFilter(filterLink.dataset.filter);
         $("#gallery").scrollIntoView({ behavior: scrollBehavior() });
         $(`.filter-chip[aria-pressed="true"]`).focus({ preventScroll: true });
@@ -666,6 +676,7 @@
 
     await loadManifest();
     renderCategories();
+    renderFilterBar();
     renderGallery();
   }
 

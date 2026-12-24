@@ -100,18 +100,19 @@
       } catch (e) {}
     })(document.documentElement);
   </script>
-  <link rel="preload" as="image" href="thumbs/furnitures_class/Bedroom/13.webp" fetchpriority="high"
-    imagesrcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
-    imagesizes="(min-width: 900px) 50vw, 100vw" />
+  <link rel="preload" as="image" media="(min-width: 760px)" fetchpriority="high"
+    imagesrcset="thumbs/furnitures/14.webp 720w, furnitures/14.webp 1280w" imagesizes="(min-width: 1440px) 1408px, 100vw" />
+  <link rel="preload" as="image" media="(max-width: 759px)" fetchpriority="high"
+    imagesrcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w" imagesizes="calc(100vw - 16px)" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=3.0.0" />
-  <link rel="stylesheet" href="css/responsive.css?v=3.0.0" />
-  <script src="js/config.js?v=3.0.0" defer></script>
-  <script src="js/translations.js?v=3.0.0" defer></script>
-  <script src="js/script.js?v=3.0.0" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=3.4.0" />
+  <link rel="stylesheet" href="css/responsive.css?v=3.4.0" />
+  <script src="js/config.js?v=3.4.0" defer></script>
+  <script src="js/translations.js?v=3.4.0" defer></script>
+  <script src="js/script.js?v=3.4.0" defer></script>
 </head>
 
 <body>
@@ -185,7 +186,15 @@
   <main id="main">
   <!-- ============ HERO ============ -->
   <section class="hero" id="top">
-    <div class="container hero-grid">
+    <div class="hero-panel">
+      <picture class="hero-media">
+        <source media="(min-width: 760px)" width="1280" height="960"
+          srcset="thumbs/furnitures/14.webp 720w, furnitures/14.webp 1280w" sizes="(min-width: 1440px) 1408px, 100vw" />
+        <img id="heroImg" src="thumbs/furnitures_class/Bedroom/13.webp"
+          srcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
+          sizes="calc(100vw - 16px)" width="1199" height="1411" fetchpriority="high"
+          alt="Custom furniture made by Ajay Dada" data-i18n-alt="hero.alt" />
+      </picture>
       <div class="hero-copy">
         <p class="hero-eyebrow" data-i18n="hero.eyebrow">Modern Furnitures by Ajay Dada</p>
         <h1>
@@ -198,12 +207,6 @@
           <a class="btn btn-secondary" id="heroWhatsapp" data-wa href="#enquiry" target="_blank" rel="noopener" data-i18n="cta.estimate">Get a Free Estimate</a>
         </div>
       </div>
-      <figure class="hero-media">
-        <img id="heroImg" src="thumbs/furnitures_class/Bedroom/13.webp"
-          srcset="thumbs/furnitures_class/Bedroom/13.webp 720w, furnitures_class/Bedroom/13.webp 1199w"
-          sizes="(min-width: 900px) 50vw, 100vw" width="1199" height="1411" fetchpriority="high"
-          alt="Custom bed with upholstered headboard and lit wall panelling" data-i18n-alt="hero.alt" />
-      </figure>
     </div>
   </section>
 

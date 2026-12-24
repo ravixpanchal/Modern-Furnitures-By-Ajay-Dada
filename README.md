@@ -21,6 +21,7 @@ all in plain HTML/CSS/JS
 
 ```
 ├── index.html                 ← the whole page
+├── exclude.json               ← photos to leave off the website
 ├── manifest.json              ← auto-generated list of your photos (do not hand-edit)
 ├── generate-manifest.mjs      ← run this after adding/removing photos
 ├── css/style.css              ← design tokens and phone layout
@@ -64,6 +65,12 @@ right folder.
    If [ffmpeg](https://ffmpeg.org) is installed, the script also writes smaller
    copies into `thumbs/` so pages load faster (commit that folder too). Without
    ffmpeg the site still works and loads the original photos.
+
+   New `.jpg` or `.png` photos get a `.webp` copy automatically (needs ffmpeg)
+   and the site uses that copy; your original stays in the folder.
+
+   To hide a photo without deleting it, add its path to `exclude.json` and run
+   the script again. Identical copies in the category folders are hidden too.
 
    The hero and craftsmanship photos are set in `index.html`; category cover
    photos are `categoryCovers` in `js/config.js`. Use real job photos there.

@@ -19,9 +19,10 @@
  * which the site uses for faster loading. Without it, originals are used.
  */
 
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { spawnSync } from "child_process";
+import { createHash } from "crypto";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif|svg)$/i;
 const ROOT = process.cwd();
@@ -41,8 +42,47 @@ function listImages(relDir) {
   }
 }
 
-const all = listImages("furnitures");
-const bg_images = listImages("bg_images");
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+
+// Makes a .webp copy next to a JPG or PNG and returns its path. The original
+// stays on disk. Without ffmpeg (or if it fails) the original is used.
+function toWebp(rel) {
+  if (!/\.(jpe?g|png)$/i.test(rel)) return rel;
+  const out = rel.replace(/\.[^.]+$/, ".webp");
+  const src = join(ROOT, rel);
+  const dest = join(ROOT, out);
+  if (existsSync(dest) && statSync(dest).mtimeMs >= statSync(src).mtimeMs) return out;
+  if (!hasFfmpeg) return existsSync(dest) ? out : rel;
+  const run = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src,
+    "-c:v", "libwebp", "-quality", "82", dest]);
+  return run.status === 0 ? out : rel;
+}
+
+// exclude.json: photos to leave out, matched by file content so that copies in
+// the category folders are left out too.
+const fingerprint = (rel) => createHash("sha1").update(readFileSync(join(ROOT, rel))).digest("hex");
+let excludedPaths = [];
+try {
+  excludedPaths = JSON.parse(readFileSync(join(ROOT, "exclude.json"), "utf8")).photos;
+} catch (err) {
+  if (err.code !== "ENOENT") throw err; // a typo must not silently publish hidden photos
+}
+const excluded = new Set(excludedPaths.filter((p) => existsSync(join(ROOT, p))).map(fingerprint));
+const thumbPath = (rel) => `thumbs/${rel}`.replace(/\.[^.]+$/, ".webp");
+let skipped = 0;
+
+// converted to WebP, without duplicates from the conversion, minus exclusions
+function publicImages(dir) {
+  return [...new Set(listImages(dir).map(toWebp))].filter((rel) => {
+    if (!excluded.has(fingerprint(rel))) return true;
+    rmSync(join(ROOT, thumbPath(rel)), { force: true });
+    skipped += 1;
+    return false;
+  });
+}
+
+const all = publicImages("furnitures");
+const bg_images = publicImages("bg_images");
 
 // Scan furnitures_class subfolders dynamically
 let categoryFolders = [];
@@ -56,18 +96,15 @@ try {
 
 const categories = {};
 for (const folder of categoryFolders) {
-  categories[folder] = listImages(`${CLASS_DIR}/${folder}`);
+  categories[folder] = publicImages(`${CLASS_DIR}/${folder}`);
 }
-
-const THUMB_DIR = "thumbs";
-const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
 // Returns true when an up-to-date thumbnail exists for this image.
 // Copies that save less than a quarter of the file size are not kept.
 function ensureThumb(rel) {
   if (!/\.(jpe?g|png|webp)$/i.test(rel)) return false;
   const src = join(ROOT, rel);
-  const out = join(ROOT, THUMB_DIR, rel).replace(/\.[^.]+$/, ".webp");
+  const out = join(ROOT, thumbPath(rel));
   if (existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs) return true;
   if (!hasFfmpeg) return false;
   mkdirSync(dirname(out), { recursive: true });
@@ -84,7 +121,7 @@ function ensureThumb(rel) {
 // map of original path -> thumbnail path
 const thumbs = {};
 for (const rel of [...all, ...Object.values(categories).flat()]) {
-  if (ensureThumb(rel)) thumbs[rel] = `${THUMB_DIR}/${rel}`.replace(/\.[^.]+$/, ".webp");
+  if (ensureThumb(rel)) thumbs[rel] = thumbPath(rel);
 }
 
 const manifest = {
@@ -99,6 +136,7 @@ const manifest = {
 writeFileSync(join(ROOT, "manifest.json"), JSON.stringify(manifest, null, 2));
 
 console.log("✅ manifest.json written");
+console.log(`   left out (exclude.json) ${skipped} files`);
 console.log(`   thumbs/                ${Object.keys(thumbs).length} thumbnails`);
 if (!hasFfmpeg) console.log("ℹ️  ffmpeg not found: new photos will load at full size.");
 console.log(`   furnitures/            ${all.length} images`);
