@@ -30,6 +30,19 @@ const SITE_CONFIG = {
   facebookUrl: "https://www.facebook.com/ajaydada.kumar",
   instagramUrl: "https://www.instagram.com/ajaydadakumar",   // leave blank to hide the icon
 
+  // Featured photos. Use only photos taken at real jobs.
+  // A category without a cover here is shown as a text card.
+  // (The hero and craftsmanship photos are set directly in index.html.)
+  categoryCovers: {
+    Bedroom: "furnitures_class/Bedroom/2.webp",
+    "Door & Window": "furnitures_class/Door & Window/3.webp",
+    Kitchens: "furnitures_class/Kitchens/6.webp",
+    "Living Room & T.V. Panel": "furnitures_class/Living Room & T.V. Panel/14.webp",
+    Wardrobe: "furnitures_class/Wardrobe/10.webp",
+    "Other's": "furnitures_class/Other's/19.webp",
+    Temple: "furnitures_class/Temple/1.webp",
+  },
+
   // Stats (shown as animated counters)
   stats: [
     { end: 100, suffix: "+", label: { en: "Projects Completed", hi: "पूर्ण किए गए प्रोजेक्ट" } },

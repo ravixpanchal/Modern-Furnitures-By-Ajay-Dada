@@ -1,10 +1,11 @@
 # Modern Furnitures by Ajay Dada — Website
 
-A complete, self-contained website for a custom furniture business: hero banner,
-infinite photo showcase, categories, filterable gallery, materials, why-choose-us,
-stats counters, testimonials, video gallery, FAQ, contact section with
-WhatsApp/Call/Map/Facebook, floating WhatsApp + Call buttons, English/Hindi
-language switcher, and dark/light theme — all in plain HTML/CSS/JS
+A complete, self-contained website for a custom furniture business: hero photo,
+category grid, filterable gallery, craftsmanship story, materials, why-choose-us
+with stats counters, video gallery, testimonials, process, FAQ, a WhatsApp
+enquiry form, contact section with WhatsApp/Call/Map/social links, floating
+WhatsApp + Call buttons, English/Hindi language switcher, and dark/light theme —
+all in plain HTML/CSS/JS
 (no build step, no framework, nothing to install to run it).
 
 ## Features
@@ -22,11 +23,13 @@ language switcher, and dark/light theme — all in plain HTML/CSS/JS
 ├── index.html                 ← the whole page
 ├── manifest.json              ← auto-generated list of your photos (do not hand-edit)
 ├── generate-manifest.mjs      ← run this after adding/removing photos
-├── css/style.css
+├── css/style.css              ← design tokens and phone layout
+├── css/responsive.css         ← wider-screen layouts
+├── thumbs/                    ← auto-generated smaller copies (do not hand-edit)
 ├── js/
 │   ├── config.js              ← ⭐ EDIT THIS: phone, WhatsApp, map, Facebook, testimonials, FAQ, videos
 │   ├── translations.js        ← English/Hindi text for menus & headings
-│   └── script.js              ← site logic (sliders, filters, lightbox, theme, language)
+│   └── script.js              ← site logic (filters, lightbox, form, videos, theme, language)
 ├── furnitures/                ← put all photos here (flat, any filenames)
 ├── furnitures_class/
 │   ├── Bedroom/
@@ -56,8 +59,14 @@ right folder.
    ```
 
    This scans both folders and rewrites `manifest.json`, which the website
-   reads to build the hero slider, the infinite showcase, the category tiles
-   and the filterable gallery — automatically, no manual coding.
+   reads to build the category tiles and the filterable gallery.
+
+   If [ffmpeg](https://ffmpeg.org) is installed, the script also writes smaller
+   copies into `thumbs/` so pages load faster (commit that folder too). Without
+   ffmpeg the site still works and loads the original photos.
+
+   The hero and craftsmanship photos are set in `index.html`; category cover
+   photos are `categoryCovers` in `js/config.js`. Use real job photos there.
 
    Requires Node.js 18+. If you don't have Node installed, download it free
    from https://nodejs.org (LTS version), or ask any developer to run this
@@ -142,7 +151,8 @@ No database, no PHP, no server-side code required.
 - **Section order**: reorder the `<section>` blocks in `index.html` — the nav
   links use `#id` anchors so update both together if you rename a section.
 - **Mobile header**: language toggle, theme button, and menu icon layout are
-  styled in `css/style.css` under the mobile media queries (`max-width: 990px`).
+  styled in `css/style.css`, with the smallest-phone adjustments in
+  `css/responsive.css`.
 
 ---
 

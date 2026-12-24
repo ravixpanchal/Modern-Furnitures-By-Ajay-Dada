@@ -15,10 +15,13 @@
  *   4. Re-run it any time you add/remove photos.
  *
  * Requires Node.js 18+ (no extra packages needed).
+ * If `ffmpeg` is installed it also writes small 720px copies into ./thumbs/
+ * which the site uses for faster loading. Without it, originals are used.
  */
 
-import { readdirSync, statSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import { dirname, join } from "path";
+import { spawnSync } from "child_process";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif|svg)$/i;
 const ROOT = process.cwd();
@@ -56,17 +59,48 @@ for (const folder of categoryFolders) {
   categories[folder] = listImages(`${CLASS_DIR}/${folder}`);
 }
 
+const THUMB_DIR = "thumbs";
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+
+// Returns true when an up-to-date thumbnail exists for this image.
+// Copies that save less than a quarter of the file size are not kept.
+function ensureThumb(rel) {
+  if (!/\.(jpe?g|png|webp)$/i.test(rel)) return false;
+  const src = join(ROOT, rel);
+  const out = join(ROOT, THUMB_DIR, rel).replace(/\.[^.]+$/, ".webp");
+  if (existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs) return true;
+  if (!hasFfmpeg) return false;
+  mkdirSync(dirname(out), { recursive: true });
+  const run = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src,
+    "-vf", "scale='min(720,iw)':-2", "-c:v", "libwebp", "-quality", "68", out]);
+  if (run.status !== 0) return false;
+  if (statSync(out).size > statSync(src).size * 0.75) {
+    rmSync(out);
+    return false;
+  }
+  return true;
+}
+
+// map of original path -> thumbnail path
+const thumbs = {};
+for (const rel of [...all, ...Object.values(categories).flat()]) {
+  if (ensureThumb(rel)) thumbs[rel] = `${THUMB_DIR}/${rel}`.replace(/\.[^.]+$/, ".webp");
+}
+
 const manifest = {
   generatedAt: new Date().toISOString(),
   totalFurnitureImages: all.length,
   all,
   categories,
   bg_images,
+  thumbs,
 };
 
 writeFileSync(join(ROOT, "manifest.json"), JSON.stringify(manifest, null, 2));
 
 console.log("✅ manifest.json written");
+console.log(`   thumbs/                ${Object.keys(thumbs).length} thumbnails`);
+if (!hasFfmpeg) console.log("ℹ️  ffmpeg not found: new photos will load at full size.");
 console.log(`   furnitures/            ${all.length} images`);
 console.log(`   bg_images/             ${bg_images.length} images`);
 for (const [label, imgs] of Object.entries(categories)) {

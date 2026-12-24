@@ -4,104 +4,108 @@
 (function () {
   "use strict";
 
-  const CATEGORY_LABELS = ["Bedroom", "Door & Window", "Kitchens", "Living Room & T.V. Panel", "Wardrobe","Office","Other's","Temple"];
-  const CATEGORY_I18N_KEY = {
-    Bedroom: "categories.bedroom",
-    "Door & Window": "categories.doorwindow",
-    Kitchens: "categories.kitchens",
-    "Living Room & T.V. Panel": "categories.livingrooms",
-    Wardrobe: "categories.wardrobe",
-    Office: "categories.office",
-    "Other's": "categories.others",
-    Temple: "categories.temple",
-  };
+  const CATEGORIES = [
+    { label: "Bedroom", key: "categories.bedroom" },
+    { label: "Kitchens", key: "categories.kitchens" },
+    { label: "Living Room & T.V. Panel", key: "categories.livingrooms" },
+    { label: "Wardrobe", key: "categories.wardrobe" },
+    { label: "Temple", key: "categories.temple" },
+    { label: "Door & Window", key: "categories.doorwindow" },
+    { label: "Office", key: "categories.office" },
+    { label: "Other's", key: "categories.others" },
+  ];
 
-  let state = {
-    lang: localStorage.getItem("md_lang") || "en",
-    theme: localStorage.getItem("md_theme") || "light",
-    manifest: { all: [], categories: {}, bg_images: [] },
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const state = {
+    lang: stored("md_lang") === "hi" ? "hi" : "en",
+    theme: stored("md_theme") === "dark" ? "dark" : "light",
+    manifest: { all: [], categories: {}, thumbs: {} },
     activeFilter: "all",
     galleryPage: 1,
-    galleryPageSize: 8,
+    galleryPageSize: 12, // divides evenly into 2, 3 and 4 columns
     lightboxList: [],
     lightboxIndex: 0,
   };
 
-  let revealObserver = null;
+  // localStorage can throw (private mode, blocked storage)
+  function stored(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function store(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* not persisted */ }
+  }
 
   /* ---------------------------------------------------------------------
-     MANIFEST LOADING (with graceful fallback)
+     MANIFEST
      ------------------------------------------------------------------- */
   async function loadManifest() {
     try {
-      const res = await fetch("manifest.json", { cache: "no-store" });
+      const res = await fetch("manifest.json", { cache: "no-cache" });
       if (!res.ok) throw new Error("manifest.json not found");
       const data = await res.json();
       state.manifest = {
         all: data.all || [],
         categories: data.categories || {},
-        bg_images: data.bg_images || [],
+        thumbs: data.thumbs || {},
       };
     } catch (err) {
       console.warn(
         "[Modern Furnitures] Could not load manifest.json — serve this folder over a local " +
-          "server (e.g. `npx serve` or `python3 -m http.server`) and run `node generate-manifest.mjs` " +
-          "after adding photos to /furnitures and /furnitures_class.",
+          "server (e.g. `python3 -m http.server`) and run `node generate-manifest.mjs`.",
         err
       );
-      state.manifest = { all: [], categories: {}, bg_images: [] };
     }
   }
 
-  function categoryCover(label) {
-    const imgs = state.manifest.categories[label] || [];
-    return imgs.length ? imgs[0] : null;
-  }
+  const categoryImages = (label) => state.manifest.categories[label] || [];
+  const thumbFor = (src) => state.manifest.thumbs[src] || src;
 
   /* ---------------------------------------------------------------------
      I18N
      ------------------------------------------------------------------- */
+  function t(key) {
+    return (TRANSLATIONS[state.lang] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key;
+  }
+
+  function pick(obj) {
+    if (!obj) return "";
+    return obj[state.lang] || obj.en || "";
+  }
+
   function applyLanguage(lang) {
     state.lang = lang;
-    localStorage.setItem("md_lang", lang);
+    store("md_lang", lang);
     document.documentElement.setAttribute("lang", lang);
 
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const key = el.getAttribute("data-i18n");
-      const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-      if (dict[key]) el.textContent = dict[key];
+    const attrs = [
+      ["data-i18n", (el, v) => { el.textContent = v; }],
+      ["data-i18n-aria", (el, v) => el.setAttribute("aria-label", v)],
+      ["data-i18n-alt", (el, v) => el.setAttribute("alt", v)],
+      ["data-i18n-title", (el, v) => el.setAttribute("title", v)],
+    ];
+    attrs.forEach(([attr, apply]) => {
+      $$(`[${attr}]`).forEach((el) => apply(el, t(el.getAttribute(attr))));
     });
 
-    document.querySelectorAll(".lang-toggle button").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+    $$(".lang-toggle button").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
     });
+    updateControlLabels();
 
-    document.querySelectorAll(".hero-tagline").forEach((el) => {
-      el.style.display = el.classList.contains(lang) ? "block" : "none";
-    });
-
-    // Re-render language-dependent dynamic sections
     renderCategories();
-    renderGallery(true);
+    renderFilterBar();
+    renderGallery();
     renderMaterials();
     renderStats();
     renderTestimonials();
     renderVideos();
     renderFaq();
+    renderFormOptions();
     renderContact();
-
-    // Schedule scroll reveal observation after layout pass (100ms delay for browser rendering)
-    setTimeout(initRevealOnScroll, 100);
-  }
-
-  function t(key) {
-    return (TRANSLATIONS[state.lang] || TRANSLATIONS.en)[key] || key;
-  }
-
-  function pick(obj) {
-    // obj = { en: "...", hi: "..." }
-    if (!obj) return "";
-    return obj[state.lang] || obj.en || "";
+    moveIndicator();
   }
 
   /* ---------------------------------------------------------------------
@@ -109,157 +113,59 @@
      ------------------------------------------------------------------- */
   function applyTheme(theme) {
     state.theme = theme;
-    localStorage.setItem("md_theme", theme);
+    store("md_theme", theme);
     document.documentElement.setAttribute("data-theme", theme);
-    const btn = document.getElementById("themeToggle");
-    if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+    $('meta[name="theme-color"]').content = theme === "dark" ? "#000000" : "#ffffff";
+    updateControlLabels();
+  }
+
+  function updateControlLabels() {
+    $("#themeToggle").setAttribute("aria-label", t(state.theme === "dark" ? "a11y.theme.light" : "a11y.theme.dark"));
+    const burger = $("#navBurger");
+    burger.setAttribute("aria-label", t(burger.getAttribute("aria-expanded") === "true" ? "a11y.menu.close" : "a11y.menu.open"));
   }
 
   /* ---------------------------------------------------------------------
-     HERO BACKGROUND SLIDER
-     ------------------------------------------------------------------- */
-  function initHeroSlider() {
-    const wrap = document.getElementById("heroBg");
-    if (!wrap) return;
-    const pool = (state.manifest && state.manifest.bg_images && state.manifest.bg_images.length)
-      ? state.manifest.bg_images
-      : [
-          "bg_images/1.webp", "bg_images/2.webp", "bg_images/3.webp", "bg_images/4.webp",
-          "bg_images/5.webp", "bg_images/6.webp", "bg_images/7.webp", "bg_images/8.webp",
-          "bg_images/9.webp", "bg_images/10.webp", "bg_images/11.webp", "bg_images/12.webp",
-          "bg_images/13.webp"
-        ];
-    const slides = pool;
-
-    if (!slides.length) {
-      wrap.style.background =
-        "radial-gradient(circle at 30% 20%, #3a2618, #1c130d 70%)";
-      return;
-    }
-
-    slides.forEach((src, i) => {
-      const img = document.createElement("img");
-      img.src = encodeSrc(src);
-      img.alt = "";
-      img.loading = i === 0 ? "eager" : "lazy";
-      if (i === 0) img.classList.add("active");
-      wrap.appendChild(img);
-    });
-
-    if (slides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      let idx = 0;
-      setInterval(() => {
-        const imgs = wrap.querySelectorAll("img");
-        if (imgs.length > 0) {
-          imgs[idx].classList.remove("active");
-          idx = (idx + 1) % imgs.length;
-          imgs[idx].classList.add("active");
-        }
-      }, 4500);
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     INFINITE MARQUEE SHOWCASE
-     ------------------------------------------------------------------- */
-  function initMarquee() {
-    const t1 = document.getElementById("marqueeTrack1");
-    const t2 = document.getElementById("marqueeTrack2");
-    if (!t1 || !t2) return;
-    const all = state.manifest.all;
-    if (!all.length) {
-      t1.innerHTML = `<p style="color:var(--text-dim);padding:40px 24px">${escapeHtml(
-        t("gallery.empty.text")
-      )}</p>`;
-      return;
-    }
-    const half = Math.ceil(all.length / 2);
-    const rowA = all.slice(0, half);
-    const rowB = all.slice(half).length ? all.slice(half) : all.slice(0, half);
-
-    buildMarqueeRow(t1, rowA, all);
-    buildMarqueeRow(t2, rowB, all);
-  }
-
-  function buildMarqueeRow(track, images, fullList) {
-    // duplicate the list so the CSS translateX(-50%) loop is seamless
-    const doubled = images.concat(images);
-    track.innerHTML = doubled
-      .map(
-        (src, i) => `
-      <div class="marquee-item" data-src="${escapeAttr(src)}" data-idx="${fullList.indexOf(
-          images[i % images.length]
-        )}">
-        <img src="${escapeAttr(encodeSrc(src))}" alt="Furniture by Ajay Dada" loading="lazy" onerror="this.closest('.marquee-item').style.display='none'" />
-      </div>`
-      )
-      .join("");
-
-    track.querySelectorAll(".marquee-item").forEach((item) => {
-      item.addEventListener("click", () => {
-        openLightbox(fullList, parseInt(item.getAttribute("data-idx"), 10));
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     CATEGORIES SECTION
+     CATEGORIES
      ------------------------------------------------------------------- */
   function renderCategories() {
-    const grid = document.getElementById("categoryGrid");
-    if (!grid) return;
-    grid.innerHTML = CATEGORY_LABELS.map((label) => {
-      const imgs = state.manifest.categories[label] || [];
-      const cover = imgs[0];
-      const bg = cover
-        ? `<img src="${escapeAttr(encodeSrc(cover))}" alt="" loading="lazy" />`
-        : "";
+    const covers = SITE_CONFIG.categoryCovers || {};
+    $("#categoryGrid").innerHTML = CATEGORIES.map(({ label, key }, i) => {
+      const imgs = categoryImages(label);
+      const cover = imgs.includes(covers[label]) ? covers[label] : null;
       return `
-      <article role="button" tabindex="0" class="cat-card" data-label="${escapeAttr(label)}" style="${
-        cover ? "" : "background:linear-gradient(135deg,var(--walnut-800),var(--walnut-700))"
-      }">
-        ${bg}
-        <div class="cat-body">
-          <div>
-            <h3 class="cat-name">${escapeHtml(t(CATEGORY_I18N_KEY[label]))}</h3>
-            <span class="cat-count">${imgs.length} ${escapeHtml(
-        state.lang === "hi" ? "फोटो" : "photos"
-      )}</span>
-          </div>
-          <span class="cat-arrow">→</span>
-        </div>
-      </article>`;
+      <button type="button" class="cat-card${cover ? "" : " cat-plain"}" data-filter="${escapeHtml(label)}" style="--i:${i}">
+        ${cover ? `<img src="${escapeHtml(encodeSrc(thumbFor(cover)))}" alt="" width="720" height="720" loading="lazy" decoding="async" />` : ""}
+        <span class="cat-body">
+          <span class="cat-text">
+            <span class="cat-name">${escapeHtml(t(key))}</span>
+            <span class="cat-desc">${escapeHtml(t(key + ".d"))}</span>
+            <span class="cat-count">${imgs.length} ${escapeHtml(t("gallery.photos"))}</span>
+          </span>
+          <span class="cat-arrow"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </span>
+      </button>`;
     }).join("");
 
-    grid.querySelectorAll(".cat-card").forEach((card) => {
-      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
-      card.addEventListener("click", () => {
-        const label = card.getAttribute("data-label");
-        setFilter(label);
-        document.getElementById("gallery").scrollIntoView({ behavior: "smooth" });
-      });
-    });
+    $("#footerCategories").innerHTML = CATEGORIES.map(
+      ({ label, key }) => `<li><button type="button" data-filter="${escapeHtml(label)}">${escapeHtml(t(key))}</button></li>`
+    ).join("");
   }
 
   /* ---------------------------------------------------------------------
      GALLERY + FILTERS
      ------------------------------------------------------------------- */
   function renderFilterBar() {
-    const bar = document.getElementById("filterBar");
-    if (!bar) return;
-    const chips = [{ key: "all", label: t("gallery.all") }].concat(
-      CATEGORY_LABELS.map((l) => ({ key: l, label: t(CATEGORY_I18N_KEY[l]) }))
-    );
-    bar.innerHTML = chips
-      .map(
-        (c) =>
-          `<button class="filter-chip${
-            state.activeFilter === c.key ? " active" : ""
-          }" data-key="${escapeAttr(c.key)}">${escapeHtml(c.label)}</button>`
-      )
-      .join("");
-    bar.querySelectorAll(".filter-chip").forEach((chip) => {
-      chip.addEventListener("click", () => setFilter(chip.getAttribute("data-key")));
+    const bar = $("#filterBar");
+    if (!bar.children.length) {
+      bar.innerHTML = [{ label: "all" }].concat(CATEGORIES)
+        .map(({ label }) => `<button type="button" class="filter-chip" data-key="${escapeHtml(label)}"></button>`)
+        .join("");
+    }
+    $$(".filter-chip", bar).forEach((chip) => {
+      const cat = CATEGORIES.find((c) => c.label === chip.dataset.key);
+      chip.textContent = t(cat ? cat.key : "gallery.all");
+      chip.setAttribute("aria-pressed", String(chip.dataset.key === state.activeFilter));
     });
   }
 
@@ -267,158 +173,129 @@
     state.activeFilter = key;
     state.galleryPage = 1;
     renderFilterBar();
-    renderGallery(true);
+    renderGallery();
+    // keep the chosen chip in view on narrow screens without moving the page
+    const bar = $("#filterBar");
+    const chip = $(`.filter-chip[aria-pressed="true"]`, bar);
+    if (chip) bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: scrollBehavior() });
   }
 
   function currentGalleryImages() {
-    if (state.activeFilter === "all") return state.manifest.all;
-    return state.manifest.categories[state.activeFilter] || [];
+    return state.activeFilter === "all" ? state.manifest.all : categoryImages(state.activeFilter);
   }
 
-  function renderGallery(reset) {
-    renderFilterBar();
-    const grid = document.getElementById("galleryGrid");
-    const loadMoreBtn = document.getElementById("loadMoreBtn");
-    if (!grid) return;
-    if (reset) state.galleryPage = 1;
+  // `furnitures/` and `furnitures_class/` hold separate copies, so a photo in
+  // "All" usually has no category of its own.
+  function categoryOf(src) {
+    return CATEGORIES.find((c) =>
+      state.activeFilter === "all" ? categoryImages(c.label).includes(src) : c.label === state.activeFilter
+    );
+  }
+  const labelForImage = (src) => t(categoryOf(src)?.key || "gallery.furniture");
 
+  function galleryItem(src, i, offset) {
+    const label = labelForImage(src);
+    return `
+      <button type="button" class="gallery-item" data-idx="${i}" style="--i:${offset}" aria-label="${escapeHtml(`${t("gallery.view")}: ${label} ${i + 1}`)}">
+        <img src="${escapeHtml(encodeSrc(thumbFor(src)))}" alt="${escapeHtml(`${label} — ${t("gallery.by")}, ${i + 1}`)}" width="720" height="900" loading="lazy" decoding="async" />
+        ${categoryOf(src) ? `<span class="tag">${escapeHtml(label)}</span>` : ""}
+      </button>`;
+  }
+
+  // append=true adds only the next page, so existing photos are not rebuilt
+  function renderGallery(append = false) {
+    const grid = $("#galleryGrid");
     const images = currentGalleryImages();
+    const count = Math.min(images.length, state.galleryPageSize * state.galleryPage);
+    const from = append ? grid.children.length : 0;
 
     if (!images.length) {
-      grid.innerHTML = `
-        <div class="gallery-empty" style="grid-column:1/-1">
-          <h3>${escapeHtml(t("gallery.empty.title"))}</h3>
-          <p>${escapeHtml(t("gallery.empty.text"))}</p>
-        </div>`;
-      if (loadMoreBtn) loadMoreBtn.style.display = "none";
-      return;
+      grid.innerHTML = `<div class="gallery-empty"><h3>${escapeHtml(t("gallery.empty.title"))}</h3><p>${escapeHtml(t("gallery.empty.text"))}</p></div>`;
+    } else {
+      const html = images.slice(from, count).map((src, n) => galleryItem(src, from + n, n)).join("");
+      if (append) grid.insertAdjacentHTML("beforeend", html);
+      else grid.innerHTML = html;
     }
 
-    const visibleCount = Math.min(images.length, state.galleryPageSize * state.galleryPage);
-    const visible = images.slice(0, visibleCount);
-
-    grid.innerHTML = visible
-      .map((src, i) => {
-        const label = labelForImage(src);
-        return `
-        <button type="button" class="gallery-item" data-idx="${i}" aria-label="${escapeAttr(label)} ${i + 1}">
-          <img src="${escapeAttr(encodeSrc(src))}" alt="${escapeAttr(label)} — ${state.lang === "hi" ? "अजय दादा का काम" : "work by Ajay Dada"}, ${i + 1}" loading="lazy" onerror="this.closest('.gallery-item').style.display='none'" />
-          <span class="tag">${escapeHtml(label)}</span>
-        </button>`;
-      })
-      .join("");
-
-    grid.querySelectorAll(".gallery-item").forEach((item) => {
-      item.addEventListener("click", () => {
-        openLightbox(images, parseInt(item.getAttribute("data-idx"), 10));
-      });
-    });
-
-    if (loadMoreBtn) {
-      loadMoreBtn.style.display = visibleCount < images.length ? "inline-flex" : "none";
-    }
-  }
-
-  function labelForImage(src) {
-    if (state.activeFilter !== "all") return t(CATEGORY_I18N_KEY[state.activeFilter]) || state.activeFilter;
-    for (const label of CATEGORY_LABELS) {
-      if ((state.manifest.categories[label] || []).includes(src)) {
-        return t(CATEGORY_I18N_KEY[label]);
-      }
-    }
-    return state.lang === "hi" ? "फर्नीचर" : "Furniture";
+    $("#loadMoreBtn").hidden = count >= images.length;
+    $("#galleryStatus").textContent = images.length
+      ? t("gallery.count").replace("{n}", count).replace("{total}", images.length)
+      : "";
   }
 
   /* ---------------------------------------------------------------------
      MATERIALS
      ------------------------------------------------------------------- */
   function renderMaterials() {
-    const grid = document.getElementById("materialGrid");
-    if (!grid) return;
-    grid.innerHTML = SITE_CONFIG.materials
-      .map(
-        (m, index) => `
-      <article class="material-card">
-        <div class="material-swatch swatch-${index}" aria-hidden="true"><span>${String(index + 1).padStart(2, "0")}</span></div>
-        <div class="material-copy"><h3 class="material-name">${escapeHtml(m.name)}</h3>
-        <span class="material-level">${escapeHtml(pick(m.level))}</span>
-        <p class="material-desc">${escapeHtml(pick(m.desc))}</p></div>
-      </article>`
-      )
+    $("#materialGrid").innerHTML = SITE_CONFIG.materials
+      .map((m, i) => `
+      <article class="material-card" style="--i:${i}">
+        <div class="material-swatch swatch-${i % 6}" aria-hidden="true"></div>
+        <h3>${escapeHtml(m.name)}</h3>
+        <p class="material-level">${escapeHtml(pick(m.level))}</p>
+        <p class="material-desc">${escapeHtml(pick(m.desc))}</p>
+      </article>`)
       .join("");
   }
 
   /* ---------------------------------------------------------------------
-     STATS COUNTERS
+     STATS
      ------------------------------------------------------------------- */
+  let statsCounted = false;
+
   function renderStats() {
-    const grid = document.getElementById("statsGrid");
-    if (!grid) return;
-    grid.innerHTML = SITE_CONFIG.stats
-      .map(
-        (s, i) => `
+    $("#statsGrid").innerHTML = SITE_CONFIG.stats
+      .map((s) => {
+        const final = escapeHtml(s.end + s.suffix);
+        // screen readers get the real figure, not the animation
+        return `
       <div class="stat">
-        <p class="stat-num" data-end="${s.end}" data-suffix="${escapeAttr(s.suffix)}" id="statNum${i}">0</p>
+        <p class="stat-num"><span aria-hidden="true" data-end="${Number(s.end)}" data-suffix="${escapeHtml(s.suffix)}">${final}</span><span class="sr-only">${final}</span></p>
         <p class="stat-label">${escapeHtml(pick(s.label))}</p>
-      </div>`
-      )
+      </div>`;
+      })
       .join("");
-    observeStats();
   }
 
-  function observeStats() {
-    const nums = document.querySelectorAll(".stat-num");
-    if (!nums.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            animateCount(entry.target);
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.5 }
-    );
-    nums.forEach((n) => io.observe(n));
+  function initStats() {
+    const grid = $("#statsGrid");
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || statsCounted) return;
+      statsCounted = true;
+      io.disconnect();
+      if (!reducedMotion.matches) $$("[data-end]", grid).forEach(animateCount);
+    }, { threshold: 0.4 });
+    io.observe(grid);
   }
 
   function animateCount(el) {
-    const end = parseInt(el.getAttribute("data-end"), 10) || 0;
-    const suffix = el.getAttribute("data-suffix") || "";
-    const duration = 1400;
+    const end = Number(el.dataset.end) || 0;
+    const suffix = el.dataset.suffix || "";
     const start = performance.now();
-    function tick(now) {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = Math.round(eased * end) + suffix;
+    (function tick(now) {
+      const progress = Math.min(1, Math.max(0, (now - start) / 1400));
+      el.textContent = Math.round((1 - Math.pow(1 - progress, 3)) * end) + suffix;
       if (progress < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+    })(start);
   }
 
   /* ---------------------------------------------------------------------
      TESTIMONIALS
      ------------------------------------------------------------------- */
   function renderTestimonials() {
-    const grid = document.getElementById("testiGrid");
-    if (!grid) return;
-    grid.innerHTML = SITE_CONFIG.testimonials
-      .map((tst) => {
-        const initial = tst.name ? tst.name.charAt(0) : "?";
-        const avatar = tst.photo
-          ? `<img src="${escapeAttr(tst.photo)}" alt="${escapeAttr(tst.name)}" />`
-          : initial;
+    $("#testiGrid").innerHTML = SITE_CONFIG.testimonials
+      .map((item, i) => {
+        const rating = Math.min(5, Math.max(0, Math.round(item.rating || 0)));
+        const avatar = item.photo
+          ? `<img src="${escapeHtml(encodeSrc(item.photo))}" alt="" width="44" height="44" loading="lazy" />`
+          : escapeHtml((item.name || "?").charAt(0));
         return `
-        <figure class="testi-card">
-          <div class="testi-top"><span class="testi-quote" aria-hidden="true">“</span><span class="testi-stars" role="img" aria-label="${tst.rating || 5} / 5">${"★".repeat(tst.rating || 5)}</span></div>
-          <blockquote class="testi-text">${escapeHtml(pick(tst.text))}</blockquote>
-          <figcaption class="testi-person">
-            <div class="testi-avatar">${avatar}</div>
-            <div>
-              <div class="testi-name">${escapeHtml(tst.name)}</div>
-              <div class="testi-city">${escapeHtml(tst.city)}</div>
-            </div>
+        <figure class="testi-card" style="--i:${i}">
+          ${rating ? `<p class="testi-stars" role="img" aria-label="${rating} / 5">${"★".repeat(rating)}</p>` : ""}
+          <blockquote>${escapeHtml(pick(item.text))}</blockquote>
+          <figcaption>
+            <span class="testi-avatar" aria-hidden="true">${avatar}</span>
+            <span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.city)}</small></span>
           </figcaption>
         </figure>`;
       })
@@ -426,140 +303,184 @@
   }
 
   /* ---------------------------------------------------------------------
-     VIDEOS
+     VIDEOS — only posters load until the visitor presses play
      ------------------------------------------------------------------- */
-  function youtubeEmbed(url) {
-    const idMatch = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{6,})/);
-    const id = idMatch ? idMatch[1] : null;
-    return id ? `https://www.youtube.com/embed/${id}` : null;
+  function youtubeId(url) {
+    const match = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+    return match ? match[1] : null;
   }
 
   function renderVideos() {
-    const grid = document.getElementById("videoGrid");
-    if (!grid) return;
+    const grid = $("#videoGrid");
     const videos = SITE_CONFIG.videos || [];
     if (!videos.length) {
-      grid.innerHTML = `<div class="video-empty">${escapeHtml(t("videos.empty"))}</div>`;
+      grid.innerHTML = `<p class="video-empty">${escapeHtml(t("videos.empty"))}</p>`;
       return;
     }
-    grid.innerHTML = videos
-      .map((v, index) => {
-        let media = "";
-        if (v.youtube) {
-          const embed = youtubeEmbed(v.youtube);
-          media = embed
-            ? `<iframe src="${escapeAttr(
-                embed
-              )}" title="${escapeAttr(pick(v.title))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
-            : "";
-        } else if (v.file) {
-          media = `<video src="${escapeAttr(v.file)}" controls playsinline preload="none" poster="${escapeAttr(v.poster || "")}" aria-label="${escapeAttr(pick(v.title))}"></video>`;
-        }
-        return `
-        <article class="video-card ${v.file ? "video-portrait" : "video-landscape"}">
-          <div class="video-frame">${media}</div>
-          <div class="video-details"><span class="video-number">${String(index + 1).padStart(2, "0")} / ${escapeHtml(t("videos.label"))}</span><h3 class="video-title">${escapeHtml(pick(v.title))}</h3><p>${escapeHtml(t("videos.caption"))}</p></div>
-        </article>`;
-      })
-      .join("");
+
+    // build once; a language change must not stop a playing video
+    if (!grid.children.length) {
+      grid.innerHTML = videos
+        .map((v, i) => {
+          const id = v.youtube ? youtubeId(v.youtube) : null;
+          if (!id && !v.file) return "";
+          const poster = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : encodeSrc(v.poster || "");
+          return `
+          <article class="video-card ${id ? "video-landscape" : "video-portrait"}" data-video="${i}" style="--i:${i}">
+            <div class="video-frame">
+              <button type="button" class="video-play">
+                ${poster ? `<img src="${escapeHtml(poster)}" alt="" width="540" height="960" loading="lazy" decoding="async" />` : ""}
+                <span class="play-disc"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></span>
+              </button>
+            </div>
+            <div class="video-details"><p class="video-number"></p><h3></h3><p class="video-caption"></p></div>
+          </article>`;
+        })
+        .join("");
+    }
+
+    $$(".video-card", grid).forEach((card) => {
+      const i = Number(card.dataset.video);
+      const title = pick(videos[i].title);
+      $(".video-number", card).textContent = `${String(i + 1).padStart(2, "0")} / ${t("videos.label")}`;
+      $("h3", card).textContent = title;
+      $(".video-caption", card).textContent = t("videos.caption");
+      $(".video-play", card)?.setAttribute("aria-label", `${t("videos.play")}: ${title}`);
+    });
+  }
+
+  function playVideo(card) {
+    const v = SITE_CONFIG.videos[Number(card.dataset.video)];
+    const id = v.youtube ? youtubeId(v.youtube) : null;
+    const media = document.createElement(id ? "iframe" : "video");
+    if (id) {
+      media.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`;
+      media.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture";
+      media.allowFullscreen = true;
+      media.title = pick(v.title);
+    } else {
+      media.src = encodeSrc(v.file);
+      media.controls = true;
+      media.playsInline = true;
+      media.poster = encodeSrc(v.poster || "");
+      media.setAttribute("aria-label", pick(v.title));
+      media.addEventListener("playing", () => card.classList.remove("loading"));
+      card.classList.add("loading");
+    }
+    $(".video-frame", card).replaceChildren(media);
+    if (!id) media.play().catch(() => card.classList.remove("loading"));
+    media.focus();
   }
 
   /* ---------------------------------------------------------------------
      FAQ
      ------------------------------------------------------------------- */
   function renderFaq() {
-    const list = document.getElementById("faqList");
-    if (!list) return;
-    list.innerHTML = SITE_CONFIG.faqs.map((f, i) => `
-      <details class="faq-item" name="furniture-faq">
-        <summary class="faq-q"><span class="faq-number" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="faq-question">${escapeHtml(pick(f.q))}</span><span class="plus" aria-hidden="true">+</span></summary>
-        <div class="faq-a-inner">${escapeHtml(pick(f.a))}</div>
-      </details>`).join("");
+    const list = $("#faqList");
+    const open = $$("details", list).findIndex((d) => d.open);
+    list.innerHTML = SITE_CONFIG.faqs
+      .map((f, i) => `
+      <details class="faq-item" name="furniture-faq"${i === open ? " open" : ""}>
+        <summary><span>${escapeHtml(pick(f.q))}</span><span class="plus" aria-hidden="true"></span></summary>
+        <p>${escapeHtml(pick(f.a))}</p>
+      </details>`)
+      .join("");
   }
 
   /* ---------------------------------------------------------------------
-     CONTACT / CTA WIRING (from config.js)
+     CONTACT (all links come from config.js)
      ------------------------------------------------------------------- */
+  const waUrl = (message) =>
+    `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+
   function renderContact() {
-    const waLink = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-      SITE_CONFIG.whatsappMessage
-    )}`;
-    const telLink = `tel:${SITE_CONFIG.phoneDial}`;
-
-    setHref("contactEstimate", waLink);
-    setHref("contactCallAction", telLink);
-    setHref("processWhatsapp", waLink);
-    setHref("footerEstimate", waLink);
-    setHref("footerPhone", telLink, SITE_CONFIG.phoneDisplay);
-    setHref("footerDirections", SITE_CONFIG.mapsShareLink);
-    setHref("footerFacebook", SITE_CONFIG.facebookUrl);
-    setHref("footerInstagram", SITE_CONFIG.instagramUrl);
-    document.getElementById("footerFacebook").hidden = !SITE_CONFIG.facebookUrl;
-    document.getElementById("footerInstagram").hidden = !SITE_CONFIG.instagramUrl;
-    document.getElementById("footerAddress").textContent = pick(SITE_CONFIG.addressLines)?.join(" · ") || "";
-    setHref("heroCall", telLink);
-    setHref("heroWhatsapp", waLink);
-    setHref("heroLocation", SITE_CONFIG.mapsShareLink);
-    setHref("fabCall", telLink);
-    setHref("fabWhatsapp", waLink);
-    setHref("contactPhone", telLink, SITE_CONFIG.phoneDisplay);
-    setHref("contactWhatsapp", waLink, SITE_CONFIG.phoneDisplay);
-    setHref("contactDirections", SITE_CONFIG.mapsShareLink);
-    setHref("socialFacebook", SITE_CONFIG.facebookUrl);
-    setHref("socialWhatsapp2", waLink);
-
-    const igBtn = document.getElementById("socialInstagram");
-    if (igBtn) {
-      if (SITE_CONFIG.instagramUrl) {
-        igBtn.href = SITE_CONFIG.instagramUrl;
-        igBtn.style.display = "grid";
-      } else {
-        igBtn.style.display = "none";
-      }
-    }
-
-    const addr = document.getElementById("contactAddress");
-    if (addr) {
-      const lines = (SITE_CONFIG.addressLines && SITE_CONFIG.addressLines[state.lang]) || [];
-      addr.innerHTML = lines.map((l) => escapeHtml(l)).join("<br/>");
-    }
-
-    const mapFrame = document.getElementById("mapFrame");
-    if (mapFrame) mapFrame.src = SITE_CONFIG.mapsEmbedSrc;
+    const wa = waUrl(SITE_CONFIG.whatsappMessage);
+    $$("[data-wa]").forEach((el) => { el.href = wa; });
+    $$("[data-tel]").forEach((el) => { el.href = `tel:${SITE_CONFIG.phoneDial}`; });
+    $$("[data-phone-text]").forEach((el) => { el.textContent = SITE_CONFIG.phoneDisplay; });
+    $$("[data-map]").forEach((el) => { el.href = SITE_CONFIG.mapsShareLink; });
+    $$("[data-social]").forEach((el) => {
+      const url = SITE_CONFIG[el.dataset.social];
+      el.hidden = !url;
+      if (url) el.href = url;
+    });
+    const lines = pick(SITE_CONFIG.addressLines) || [];
+    $$("[data-address]").forEach((el) => { el.textContent = lines.join(", "); });
   }
 
-  function setHref(id, href, text) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.setAttribute("href", href);
-    if (text !== undefined) el.textContent = text;
+  function initMap() {
+    const frame = $("#mapFrame");
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      frame.src = SITE_CONFIG.mapsEmbedSrc;
+      io.disconnect();
+    }, { rootMargin: "400px" });
+    io.observe(frame);
   }
 
   /* ---------------------------------------------------------------------
-     LIGHTBOX
+     ENQUIRY FORM — composes a WhatsApp message, nothing is stored or sent here
+     ------------------------------------------------------------------- */
+  function renderFormOptions() {
+    const select = $("#formCategory");
+    const value = select.value;
+    select.innerHTML = CATEGORIES.map(
+      ({ label, key }) => `<option value="${escapeHtml(label)}">${escapeHtml(t(key))}</option>`
+    ).join("");
+    if (value) select.value = value;
+  }
+
+  function initForm() {
+    const form = $("#enquiryForm");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const field = (name) => String(data.get(name) || "").trim();
+      const nameInput = form.elements.name;
+      nameInput.value = nameInput.value.trim();
+      if (!form.reportValidity()) return;
+
+      const category = CATEGORIES.find((c) => c.label === field("category"));
+      const lines = [
+        t("form.msg.intro"),
+        `${t("form.msg.name")}: ${field("name")}`,
+        field("phone") && `${t("form.msg.phone")}: ${field("phone")}`,
+        category && `${t("form.msg.category")}: ${t(category.key)}`,
+        field("requirements") && `${t("form.msg.requirements")}: ${field("requirements")}`,
+      ].filter(Boolean);
+      const url = waUrl(lines.join("\n"));
+
+      $("#formFallback").href = url;
+      $("#formStatus").hidden = false;
+      window.open(url, "_blank", "noopener");
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     LIGHTBOX (native <dialog>: focus trap and Escape come with it)
      ------------------------------------------------------------------- */
   let lightboxTrigger = null;
+
   function openLightbox(list, index) {
     lightboxTrigger = document.activeElement;
     state.lightboxList = list;
     state.lightboxIndex = index;
     updateLightboxImage();
-    document.getElementById("lightbox").classList.add("open");
-    document.body.style.overflow = "hidden";
-    document.getElementById("lightboxClose").focus();
-  }
-
-  function closeLightbox() {
-    document.getElementById("lightbox").classList.remove("open");
-    document.body.style.overflow = "";
-    lightboxTrigger?.focus();
+    $("#lightbox").showModal();
+    document.documentElement.classList.add("locked");
   }
 
   function updateLightboxImage() {
-    const img = document.getElementById("lightboxImg");
-    if (!img || !state.lightboxList.length) return;
-    img.src = encodeSrc(state.lightboxList[state.lightboxIndex]);
-    img.alt = `${labelForImage(state.lightboxList[state.lightboxIndex])} — ${state.lightboxIndex + 1} / ${state.lightboxList.length}`;
+    const list = state.lightboxList;
+    if (!list.length) return;
+    const src = list[state.lightboxIndex];
+    const caption = `${labelForImage(src)} — ${state.lightboxIndex + 1} / ${list.length}`;
+    const img = $("#lightboxImg");
+    img.src = encodeSrc(src);
+    img.alt = caption;
+    $("#lightboxCaption").textContent = caption;
+    // preload neighbours so stepping feels instant
+    [1, -1].forEach((d) => { new Image().src = encodeSrc(list[(state.lightboxIndex + d + list.length) % list.length]); });
   }
 
   function lightboxStep(dir) {
@@ -570,85 +491,112 @@
   }
 
   function initLightbox() {
-    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
-    document.getElementById("lightboxPrev").addEventListener("click", () => lightboxStep(-1));
-    document.getElementById("lightboxNext").addEventListener("click", () => lightboxStep(1));
-    document.getElementById("lightbox").addEventListener("click", (e) => {
-      if (e.target.id === "lightbox") closeLightbox();
+    const box = $("#lightbox");
+    $("#lightboxClose").addEventListener("click", () => box.close());
+    $("#lightboxPrev").addEventListener("click", () => lightboxStep(-1));
+    $("#lightboxNext").addEventListener("click", () => lightboxStep(1));
+    box.addEventListener("click", (e) => {
+      if (e.target === box || e.target.tagName === "FIGURE") box.close();
     });
-    document.addEventListener("keydown", (e) => {
-      if (!document.getElementById("lightbox").classList.contains("open")) return;
-      if (e.key === "Tab") {
-        const controls = Array.from(document.querySelectorAll("#lightbox button"));
-        const first = controls[0], last = controls[controls.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-      if (e.key === "Escape") closeLightbox();
+    box.addEventListener("close", () => {
+      document.documentElement.classList.remove("locked");
+      lightboxTrigger?.focus();
+    });
+    box.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") lightboxStep(-1);
       if (e.key === "ArrowRight") lightboxStep(1);
     });
+    let startX = null;
+    box.addEventListener("touchstart", (e) => { startX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    box.addEventListener("touchend", (e) => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 48) lightboxStep(dx < 0 ? 1 : -1);
+      startX = null;
+    }, { passive: true });
   }
 
   /* ---------------------------------------------------------------------
-     NAV / MOBILE MENU / SCROLL REVEAL
+     NAVIGATION
      ------------------------------------------------------------------- */
-  function initNav() {
-    const nav = document.getElementById("siteNav");
-    const navInner = nav.querySelector(".nav-inner");
-    const updateHeaderHeight = () => document.documentElement.style.setProperty(
-      "--header-height", `${navInner.getBoundingClientRect().height + parseFloat(getComputedStyle(nav).paddingTop)}px`
-    );
-    new ResizeObserver(updateHeaderHeight).observe(navInner);
-    updateHeaderHeight();
-    window.addEventListener("scroll", () => {
-      nav.classList.toggle("scrolled", window.scrollY > 12);
-    });
+  let activeSection = null;
 
-    const burger = document.getElementById("navBurger");
-    const mobileNav = document.getElementById("mobileNav");
-
-    function setMobileNavOpen(open) {
-      mobileNav.classList.toggle("open", open);
-      document.body.classList.toggle("nav-open", open);
-      burger.setAttribute("aria-expanded", open ? "true" : "false");
-      burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    }
-
-    burger.setAttribute("aria-controls", "mobileNav");
-    burger.setAttribute("aria-expanded", "false");
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && mobileNav.classList.contains("open")) {
-        setMobileNavOpen(false);
-        burger.focus();
-      }
+  function moveIndicator() {
+    const indicator = $("#navIndicator");
+    $$("#navLinks a").forEach((a) => {
+      if (a.hash === `#${activeSection}`) {
+        a.setAttribute("aria-current", "true");
+        indicator.style.width = `${a.offsetWidth}px`;
+        indicator.style.transform = `translateX(${a.parentElement.offsetLeft}px)`;
+      } else a.removeAttribute("aria-current");
     });
-    burger.addEventListener("click", () => {
-      setMobileNavOpen(!mobileNav.classList.contains("open"));
-    });
-    mobileNav.querySelectorAll("a").forEach((a) =>
-      a.addEventListener("click", () => setMobileNavOpen(false))
-    );
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 1180) setMobileNavOpen(false);
-    });
+    indicator.style.opacity = $("#navLinks a[aria-current]") ? "1" : "0";
   }
 
-  function initRevealOnScroll() {
-    if (!revealObserver) {
-      revealObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("in");
-              revealObserver.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.15 }
-      );
-    }
-    document.querySelectorAll(".reveal:not(.in)").forEach((el) => revealObserver.observe(el));
+  function setMenu(open) {
+    $("#mobileNav").classList.toggle("open", open);
+    $("#siteNav").classList.toggle("menu-open", open);
+    document.documentElement.classList.toggle("locked", open);
+    $("#navBurger").setAttribute("aria-expanded", String(open));
+    $("#main").inert = open;
+    $("#footer").inert = open;
+    updateControlLabels();
+  }
+
+  const menuOpen = () => $("#mobileNav").classList.contains("open");
+
+  function initNav() {
+    $("#navBurger").addEventListener("click", () => setMenu(!menuOpen()));
+    $("#siteNav").addEventListener("click", (e) => {
+      if (menuOpen() && e.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menuOpen()) {
+        setMenu(false);
+        $("#navBurger").focus();
+      }
+    });
+    window.matchMedia("(min-width: 1280px)").addEventListener("change", (e) => {
+      if (e.matches && menuOpen()) setMenu(false);
+      moveIndicator();
+    });
+    window.addEventListener("resize", moveIndicator);
+    document.fonts?.ready.then(moveIndicator);
+
+    // the section crossing the middle of the screen is the current one
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) activeSection = entry.target.id;
+        else if (activeSection === entry.target.id) activeSection = null;
+      });
+      moveIndicator();
+    }, { rootMargin: "-45% 0px -54% 0px" });
+    $$("main > section").forEach((s) => spy.observe(s));
+
+    // floating call/WhatsApp: hidden where the page already shows those actions
+    const fabs = $(".fab-stack");
+    const covering = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => covering[e.isIntersecting ? "add" : "delete"](e.target));
+      fabs.hidden = covering.size > 0;
+    });
+    [$("#top"), $("#enquiry"), $("#contact"), $("#footer")].forEach((el) => io.observe(el));
+  }
+
+  /* ---------------------------------------------------------------------
+     SCROLL REVEAL
+     ------------------------------------------------------------------- */
+  function initReveal() {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        // also reveal anything already scrolled past (anchor jumps)
+        if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    $$(".reveal").forEach((el) => io.observe(el));
   }
 
   /* ---------------------------------------------------------------------
@@ -661,49 +609,65 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
-  function escapeAttr(str) {
-    return escapeHtml(str);
-  }
+
+  // manifest paths contain spaces, "&" and "'"
   function encodeSrc(path) {
-    // manifest paths may contain spaces (e.g. "furnitures_class/Living rooms/01.jpg")
-    // encodeURI preserves "/" while safely escaping spaces and other special chars.
     return encodeURI(path);
   }
 
+  const scrollBehavior = () => (reducedMotion.matches ? "auto" : "smooth");
+
   /* ---------------------------------------------------------------------
-     INIT
+     INIT — listeners are bound once, here
      ------------------------------------------------------------------- */
   async function init() {
-    document.getElementById("year").textContent = new Date().getFullYear();
+    $("#year").textContent = new Date().getFullYear();
     applyTheme(state.theme);
+    initNav();
+    initLightbox();
+    initForm();
+
+    document.addEventListener("click", (e) => {
+      const lang = e.target.closest(".lang-toggle button");
+      const filterLink = e.target.closest("[data-filter]");
+      const chip = e.target.closest(".filter-chip");
+      const item = e.target.closest(".gallery-item");
+      const play = e.target.closest(".video-play");
+      if (lang) applyLanguage(lang.dataset.lang);
+      else if (filterLink) {
+        setFilter(filterLink.dataset.filter);
+        $("#gallery").scrollIntoView({ behavior: scrollBehavior() });
+        $(`.filter-chip[aria-pressed="true"]`).focus({ preventScroll: true });
+      } else if (chip) setFilter(chip.dataset.key);
+      else if (item) openLightbox(currentGalleryImages(), Number(item.dataset.idx));
+      else if (play) playVideo(play.closest(".video-card"));
+    });
+    $("#themeToggle").addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+    $("#loadMoreBtn").addEventListener("click", () => {
+      const first = $("#galleryGrid").children.length;
+      state.galleryPage += 1;
+      renderGallery(true);
+      if ($("#loadMoreBtn").hidden) $("#galleryGrid").children[first]?.focus({ preventScroll: true });
+    });
+    // one video at a time ("play" does not bubble, hence capture)
+    document.addEventListener("play", (e) => {
+      $$("video").forEach((v) => { if (v !== e.target) v.pause(); });
+    }, true);
+    // hide a photo that fails to load rather than showing a broken icon
+    $("#galleryGrid").addEventListener("error", (e) => {
+      e.target.closest(".gallery-item")?.setAttribute("hidden", "");
+    }, true);
+
+    // translated static text and links first, so nothing waits on the manifest
+    applyLanguage(state.lang);
+    initReveal();
+    initStats();
+    initMap();
 
     await loadManifest();
-
-    applyLanguage(state.lang); // also triggers first render of dynamic sections
-    initHeroSlider();
-    const contactButtons = document.querySelector(".fab-stack");
-    new IntersectionObserver(([entry]) => { contactButtons.hidden = entry.isIntersecting; }, {threshold: 0})
-      .observe(document.getElementById("top"));
-    initLightbox();
-    initNav();
-    const footer = document.getElementById("footer");
-    if (footer) new IntersectionObserver(([entry]) => {
-      document.body.classList.toggle("footer-visible", entry.isIntersecting);
-    }).observe(footer);
-
-    document.getElementById("loadMoreBtn").addEventListener("click", () => {
-      state.galleryPage += 1;
-      renderGallery(false);
-    });
-
-    document.querySelectorAll(".lang-toggle button").forEach((btn) => {
-      btn.addEventListener("click", () => applyLanguage(btn.getAttribute("data-lang")));
-    });
-
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark");
-    });
+    renderCategories();
+    renderGallery();
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  init();
 })();
