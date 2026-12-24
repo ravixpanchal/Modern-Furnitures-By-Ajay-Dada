@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T11:54:06.758Z",
-  "totalFurnitureImages": 153,
+  "generatedAt": "2026-12-24T13:28:55.896Z",
+  "totalFurnitureImages": 155,
   "all": [
     "furnitures/1.webp",
     "furnitures/2.webp",
@@ -39,6 +39,8 @@
     "furnitures/42.webp",
     "furnitures/43.webp",
     "furnitures/44.webp",
+    "furnitures/46.webp",
+    "furnitures/47.webp",
     "furnitures/48.webp",
     "furnitures/49.webp",
     "furnitures/51.webp",
@@ -255,7 +257,10 @@
       "furnitures_class/Living Room & T.V. Panel/49.webp",
       "furnitures_class/Living Room & T.V. Panel/50.webp"
     ],
-    "Office": [],
+    "Office": [
+      "furnitures_class/Office/1.webp",
+      "furnitures_class/Office/2.webp"
+    ],
     "Other's": [
       "furnitures_class/Other's/3.webp",
       "furnitures_class/Other's/4.webp",
@@ -375,6 +380,7 @@
     "furnitures/42.webp": "thumbs/furnitures/42.webp",
     "furnitures/43.webp": "thumbs/furnitures/43.webp",
     "furnitures/44.webp": "thumbs/furnitures/44.webp",
+    "furnitures/47.webp": "thumbs/furnitures/47.webp",
     "furnitures/48.webp": "thumbs/furnitures/48.webp",
     "furnitures/49.webp": "thumbs/furnitures/49.webp",
     "furnitures/51.webp": "thumbs/furnitures/51.webp",
@@ -576,6 +582,7 @@
     "furnitures_class/Living Room & T.V. Panel/48.webp": "thumbs/furnitures_class/Living Room & T.V. Panel/48.webp",
     "furnitures_class/Living Room & T.V. Panel/49.webp": "thumbs/furnitures_class/Living Room & T.V. Panel/49.webp",
     "furnitures_class/Living Room & T.V. Panel/50.webp": "thumbs/furnitures_class/Living Room & T.V. Panel/50.webp",
+    "furnitures_class/Office/2.webp": "thumbs/furnitures_class/Office/2.webp",
     "furnitures_class/Other's/3.webp": "thumbs/furnitures_class/Other's/3.webp",
     "furnitures_class/Other's/4.webp": "thumbs/furnitures_class/Other's/4.webp",
     "furnitures_class/Other's/5.webp": "thumbs/furnitures_class/Other's/5.webp",

@@ -40,6 +40,7 @@ const SITE_CONFIG = {
     "Living Room & T.V. Panel": "furnitures_class/Living Room & T.V. Panel/14.webp",
     Wardrobe: "furnitures_class/Wardrobe/10.webp",
     "Other's": "furnitures_class/Other's/19.webp",
+    Office: "furnitures_class/Office/2.webp",
     Temple: "furnitures_class/Temple/1.webp",
   },
 
