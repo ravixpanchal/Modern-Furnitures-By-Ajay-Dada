@@ -12,6 +12,8 @@
 }
 
 @media (max-width: 599px) {
+  .hero-actions, .enquiry-actions { flex-direction: column; align-items: center; }
+  .hero-actions .btn, .enquiry-actions .btn { width: 100%; max-width: 360px; }
   /* shorter cards, so one film does not fill the whole screen */
   .video-portrait .video-frame { aspect-ratio: 4 / 5; max-height: 70svh; }
   .video-grid { max-width: none; }
@@ -102,6 +104,11 @@
 }
 
 @media (min-width: 1100px) {
+  /* wide screens have room for round buttons beside the content */
+  .fab-stack { inset: auto 12px 12px auto; flex-direction: column; padding: 0; background: none; border: 0; }
+  .fab { flex: none; width: 48px; height: 48px; background: var(--surface); box-shadow: var(--shadow); }
+  .fab-whatsapp { background: var(--accent); }
+  .fab-label { display: none; }
   .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

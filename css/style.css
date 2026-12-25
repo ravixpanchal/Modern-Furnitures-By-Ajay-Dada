@@ -377,11 +377,13 @@ html[lang="hi"] .testi-card blockquote { line-height: 1.75; letter-spacing: 0; }
 .footer-bottom a { min-height: 32px; }
 
 /* ---------- Floating contact ---------- */
+/* phones and tablets: a bar across the bottom, so nothing sits half under a floating button */
 .fab-stack {
-  position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 12px;
-  right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+  position: fixed; z-index: 40; inset: auto 0 0; display: flex; justify-content: center; gap: 12px;
+  padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--surface); border-top: 1px solid var(--border); animation: rise 0.3s var(--ease);
 }
-.fab { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); animation: rise 0.3s var(--ease); }
+.fab { display: flex; flex: 1; max-width: 280px; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 999px; border: 1px solid var(--border); font-weight: 500; }
 .fab-whatsapp { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ---------- Lightbox ---------- */
